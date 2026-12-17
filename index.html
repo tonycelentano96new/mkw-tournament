@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mario Kart World – Torneo a 32 Build</title>
+  <!-- Risorse locali (nessuna dipendenza da internet) -->
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tailwind.css">
+
+  <!-- PWA / iOS -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b0f19">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MKW Torneo">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+
+  <!-- Caricamento opzionale di database.js locale se presente nella stessa cartella -->
+  <script src="database.js" onerror="console.info('database.js esterno non trovato: utilizzo database integrato.')"></script>
+
+  <style>
+    :root {
+      --mk-red: #e60012;
+      --mk-blue: #00a8ff;
+      --mk-gold: #ffd000;
+      --mk-dark: #0b0f19;
+      --cell: 70px; /* altezza di una riga del tabellone (16 righe nella colonna più esterna) */
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(0, 168, 255, 0.14), transparent 38%),
+        radial-gradient(circle at 80% 15%, rgba(230, 0, 18, 0.16), transparent 38%),
+        linear-gradient(45deg, rgba(255,255,255,0.02) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.02) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.02) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.02) 75%);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px, 36px 36px, 36px 36px;
+      background-position: 0 0, 0 0, 0 0, 0 18px, 18px -18px, -18px 0;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    .font-arcade { font-family: 'Russo One', sans-serif; letter-spacing: 0.03em; }
+    .font-tech { font-family: 'Chakra Petch', sans-serif; }
+
+    /* Motivo a scacchi racing */
+    .checkered-bar {
+      height: 10px;
+      background-image:
+        linear-gradient(45deg, #ffffff 25%, transparent 25%),
+        linear-gradient(-45deg, #ffffff 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ffffff 75%),
+        linear-gradient(-45deg, transparent 75%, #ffffff 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #111827;
+      opacity: 0.85;
+    }
+
+    /* Stile Tipografico Posizioni Mario Kart World (1° - 24°) */
+    .mk-pos-badge {
+      font-family: 'Russo One', sans-serif;
+      font-style: italic;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      line-height: 1;
+      padding: 0.35rem 0.85rem;
+      border-radius: 0.75rem;
+      border: 2.5px solid rgba(15, 23, 42, 0.9);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.65), inset 0 2px 2px rgba(255, 255, 255, 0.55);
+      text-shadow:
+        -1.5px -1.5px 0 #090d16,
+         1.5px -1.5px 0 #090d16,
+        -1.5px  1.5px 0 #090d16,
+         1.5px  1.5px 0 #090d16,
+         0px    3px   0 #090d16;
+      user-select: none;
+      transition: transform 0.15s ease;
+    }
+    .mk-pos-num { font-size: 1.5rem; color: #ffffff; }
+    .mk-pos-ord { font-size: 0.9rem; margin-left: 1px; color: #ffffff; }
+
+    /* Colori ufficiali spettro posizioni Mario Kart */
+    .pos-gold   { background: linear-gradient(180deg, #fff380 0%, #ffc800 50%, #e08e00 100%); }
+    .pos-silver { background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 52%, #64748b 100%); }
+    .pos-bronze { background: linear-gradient(180deg, #fdba74 0%, #ea580c 55%, #9a3412 100%); }
+    .pos-blue   { background: linear-gradient(180deg, #67e8f9 0%, #0284c7 55%, #0369a1 100%); }
+    .pos-red    { background: linear-gradient(180deg, #fda4af 0%, #e11d48 55%, #9f1239 100%); }
+
+    /* Pulsante PICK 3D Arcade */
+    .btn-pick {
+      background: linear-gradient(180deg, #ffdf33 0%, #ff9900 55%, #e65c00 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 7px 0 #8a2c00, 0 12px 24px rgba(255, 153, 0, 0.45);
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      transition: all 0.12s ease;
+    }
+    .btn-pick:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 9px 0 #8a2c00, 0 16px 28px rgba(255, 180, 0, 0.6);
+      filter: brightness(1.06);
+    }
+    .btn-pick:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #8a2c00, 0 6px 12px rgba(255, 153, 0, 0.4);
+    }
+    .btn-pick:disabled { opacity: 0.55; cursor: not-allowed; filter: grayscale(0.4); }
+
+    .wheel-pointer { filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.75)); }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* =====================================================================
+       TABELLONE TORNEO
+       ===================================================================== */
+    .bgrid, .bhead {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.25fr) repeat(5, minmax(0, 1fr));
+    }
+    .bcol { display: flex; flex-direction: column; height: calc(var(--cell) * 16); }
+    .bcell {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      padding: 2px 9px;
+    }
+
+    /* Linee di collegamento */
+    .ln { position: absolute; background: #475569; z-index: 1; transition: background 0.2s; }
+    .ln.on { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.55); }
+    .ln-out, .ln-in { top: calc(50% - 1px); height: 2px; width: 9px; }
+    .ln-v { width: 2px; }
+    .ln-v.top { top: 50%; height: 50%; }
+    .ln-v.bot { top: 0; height: 50%; }
+    .side-L .ln-out { right: 0; }
+    .side-L .ln-in  { left: 0; }
+    .side-L .ln-v   { right: -1px; }
+    .side-R .ln-out { left: 0; }
+    .side-R .ln-in  { right: 0; }
+    .side-R .ln-v   { left: -1px; }
+
+    /* Box build */
+    .bbox {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.97), rgba(15, 23, 42, 0.97));
+      border: 2px solid;
+      border-radius: 12px;
+      padding: 3px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+      transition: opacity 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .side-L .bbox { border-color: rgba(244, 63, 94, 0.55); }
+    .side-R .bbox { border-color: rgba(14, 165, 233, 0.55); }
+    .bbox-won { border-color: #fbbf24 !important; box-shadow: 0 0 0 1px rgba(251,191,36,0.35), 0 0 14px rgba(251, 191, 36, 0.35); }
+    .bbox-lost { opacity: 0.45; }
+    .bbox-lost:hover { opacity: 0.8; }
+    .bbox-empty {
+      height: 63px;
+      align-items: center;
+      justify-content: center;
+      border-style: dashed;
+      border-color: rgba(100, 116, 139, 0.45) !important;
+      background: rgba(15, 23, 42, 0.45);
+      box-shadow: none;
+      color: #64748b;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .bbox-next { border-color: rgba(251, 191, 36, 0.8) !important; color: #fbbf24; animation: nextPulse 1.6s ease-in-out infinite; }
+    @keyframes nextPulse { 50% { background: rgba(251, 191, 36, 0.10); } }
+
+    .brow-a { display: flex; align-items: center; gap: 4px; height: 26px; }
+    .brow-b { display: flex; align-items: center; gap: 4px; height: 24px; }
+    .bthumb {
+      width: 26px; height: 26px; flex: none;
+      border-radius: 6px; background: #0f172a;
+      border: 1px solid; padding: 1px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .bthumb.ch { border-color: rgba(244, 63, 94, 0.55); }
+    .bthumb.vh { border-color: rgba(14, 165, 233, 0.55); }
+    .bthumb img { width: 100%; height: 100%; object-fit: contain; }
+    .bnames { min-width: 0; flex: 1; line-height: 1.12; }
+    .bnames b {
+      display: block; font-size: 9.5px; font-weight: 700; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bnames b + b { color: #94a3b8; font-weight: 600; font-size: 9px; }
+
+    .bx {
+      position: absolute; top: -7px; right: -7px; width: 18px; height: 18px;
+      border-radius: 50%; background: #1e293b; border: 1px solid #64748b; color: #cbd5e1;
+      display: none; align-items: center; justify-content: center; cursor: pointer; z-index: 5;
+      font-size: 11px; line-height: 1;
+    }
+    .bbox:hover .bx { display: flex; }
+    .bx:hover { background: #e11d48; color: #fff; border-color: #fda4af; }
+
+    /* Selettore posizione compatto con stile badge Mario Kart */
+    .pos-wrap {
+      position: relative; flex: none; width: 54px; height: 24px;
+      border-radius: 0.55rem;
+      border: 2px solid rgba(15, 23, 42, 0.9);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+      overflow: hidden;
+    }
+    .pos-wrap.pos-none {
+      background: #1e293b; border: 2px dashed #475569; box-shadow: none;
+    }
+    .pos-sel {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 100%;
+      background: transparent; border: 0; outline: none; cursor: pointer;
+      text-align: center; text-align-last: center;
+      font-family: 'Russo One', sans-serif; font-style: italic; font-size: 13px; color: #fff;
+      text-shadow: -1px -1px 0 #090d16, 1px -1px 0 #090d16, -1px 1px 0 #090d16, 1px 1px 0 #090d16, 0 2px 0 #090d16;
+      padding: 0;
+    }
+    .pos-none .pos-sel { color: #94a3b8; text-shadow: none; font-style: normal; font-size: 12px; }
+    .pos-sel option { color: #0f172a; background: #ffffff; font-style: normal; text-shadow: none; font-family: 'Chakra Petch', sans-serif; font-weight: 700; }
+
+    .btn-win {
+      flex: 1; min-width: 0; height: 100%;
+      border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.75);
+      background: linear-gradient(180deg, #ffe45c 0%, #ffa500 60%, #e46c00 100%);
+      color: #0f172a; font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+      font-size: 8.5px; line-height: 1.05; letter-spacing: 0.04em; text-transform: uppercase;
+      cursor: pointer; box-shadow: 0 2px 0 #8a2c00; transition: filter 0.12s, transform 0.1s;
+      padding: 0 2px;
+    }
+    .btn-win:hover { filter: brightness(1.1); }
+    .btn-win:active { transform: translateY(2px); box-shadow: 0 0 0 #8a2c00; }
+
+    .blabel {
+      flex: 1; min-width: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+      font-size: 8.5px; letter-spacing: 0.05em; text-transform: uppercase;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+    }
+    .blabel.won { color: #fbbf24; }
+    .blabel.lost { color: #64748b; }
+    .blabel.wait { color: #64748b; }
+    .bundo {
+      flex: none; width: 22px; height: 22px; border-radius: 6px;
+      background: #1e293b; border: 1px solid #64748b; color: #cbd5e1;
+      cursor: pointer; font-size: 12px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bundo:hover { background: #334155; color: #fff; }
+
+    /* Colonna centrale: campione */
+    .bcenter { position: relative; height: calc(var(--cell) * 16); }
+    .cline { position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: #475569; z-index: 1; transition: background 0.2s; }
+    .cline.on { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.55); }
+    .champ-card {
+      position: absolute; z-index: 3; left: 6px; right: 6px; top: 50%; transform: translateY(-50%);
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 3px solid rgba(251, 191, 36, 0.5);
+      border-radius: 20px; padding: 14px 10px 12px;
+      text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .champ-card.has-champ { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,0.25), 0 0 34px rgba(251, 191, 36, 0.4), 0 10px 30px rgba(0,0,0,0.55); }
+    .champ-imgs { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 8px 0 6px; }
+    .champ-thumb {
+      width: 58px; height: 58px; border-radius: 14px; background: #0f172a; border: 1px solid;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 3px;
+    }
+    .champ-thumb img { width: 100%; height: 100%; object-fit: contain; }
+
+    .bhead span {
+      text-align: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #94a3b8;
+      padding-bottom: 8px;
+    }
+    .bhead span.fin { color: #fbbf24; }
+    /* ===== Adattamenti PWA / iPhone ===== */
+    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    body {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    /* iOS ingrandisce la pagina quando si tocca un campo con font < 16px */
+    @media (pointer: coarse) {
+      .pos-sel { font-size: 16px; }
+    }
+    /* Su touch non esiste l'hover: mostra sempre la piccola × di rimozione */
+    @media (hover: none) {
+      .bx { display: flex; opacity: 0.8; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Barra decorativa superiore -->
+  <div class="checkered-bar w-full"></div>
+
+  <!-- Header -->
+  <header class="max-w-7xl mx-auto px-4 pt-6 pb-4">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl p-4 sm:p-5 shadow-2xl">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-red-600 via-amber-500 to-sky-500 p-0.5 shadow-lg shrink-0">
+          <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
+            <svg class="w-8 h-8 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2Zm0 2a8 8 0 0 1 7.45 5.09l-4.68 1.95a3 3 0 0 0-5.54 0L4.55 9.09A8 8 0 0 1 12 4Zm0 9a1 1 0 1 1 1-1 1 1 0 0 1-1 1Zm-7.93-1.91 4.68 1.95A3 3 0 0 0 11 14.82v5.11a8 8 0 0 1-6.93-8.84ZM13 19.93v-5.11a3 3 0 0 0 2.25-1.78l4.68-1.95A8 8 0 0 1 13 19.93Z"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="font-arcade text-xl sm:text-2xl text-white tracking-wide leading-tight">MARIO KART WORLD <span class="text-amber-400">TORNEO</span></h1>
+          <p class="font-tech text-xs sm:text-sm text-slate-400">Scontri diretti a 32 build · Wheel Picker</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="slotsBadge" class="font-tech text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40">
+          0 / 32 build
+        </span>
+
+        <button id="btnExport" type="button"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-sky-600/30 text-sky-300 hover:text-white border border-sky-500/40 font-tech font-bold text-sm uppercase tracking-wider transition flex items-center gap-2 shadow cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          Esporta
+        </button>
+
+        <button id="btnImport" type="button"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-sky-600/30 text-sky-300 hover:text-white border border-sky-500/40 font-tech font-bold text-sm uppercase tracking-wider transition flex items-center gap-2 shadow cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 0L8 7m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          Importa
+        </button>
+        <input id="importFile" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="btnToggleAudio" type="button"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 text-amber-300 hover:text-white border border-amber-400/40 font-tech font-bold text-sm uppercase tracking-wider transition flex items-center gap-2 shadow cursor-pointer">
+          <svg id="iconAudioOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="iconAudioOff" class="w-4 h-4 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+          <span id="audioLabel">Audio ON</span>
+        </button>
+
+        <button id="btnStartTournament" type="button"
+          class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white border-2 border-rose-200/70 font-arcade text-sm uppercase tracking-wider transition flex items-center gap-2 shadow-lg shadow-rose-700/30 cursor-pointer">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          Avvia torneo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="px-3 sm:px-4 pb-16 space-y-8">
+
+    <!-- SEZIONE 1: DUE RUOTE + PULSANTE PICK -->
+    <section class="max-w-7xl mx-auto bg-slate-900/75 backdrop-blur-md border border-slate-700/70 rounded-3xl p-4 sm:p-6 lg:p-8 shadow-2xl">
+      <div class="grid grid-cols-1 lg:grid-cols-11 gap-6 items-center">
+
+        <!-- RUOTA PERSONAGGI -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-3 px-2">
+            <span class="font-arcade text-lg sm:text-xl text-rose-400 tracking-wide flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+              PERSONAGGI
+            </span>
+            <span id="charCountBadge" class="font-tech text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40">
+              50 rimasti
+            </span>
+          </div>
+          <div class="relative w-full max-w-[380px] aspect-square flex items-center justify-center">
+            <div class="wheel-pointer absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+              <svg width="42" height="38" viewBox="0 0 42 38">
+                <polygon points="21,36 3,4 39,4" fill="#ffd000" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <canvas id="charWheelCanvas" class="w-full h-full rounded-full shadow-[0_0_35px_rgba(244,63,94,0.25)] border-4 border-slate-700 bg-slate-950"></canvas>
+          </div>
+        </div>
+
+        <!-- COLONNA CENTRALE: PULSANTE PICK -->
+        <div class="lg:col-span-1 flex flex-col items-center justify-center py-2">
+          <button id="btnPick" type="button"
+            class="btn-pick font-arcade text-2xl sm:text-3xl text-slate-950 px-8 py-4 lg:px-5 lg:py-8 rounded-2xl tracking-wider uppercase cursor-pointer select-none">
+            PICK
+          </button>
+          <span id="spinStatusText" class="font-tech text-xs text-slate-400 uppercase tracking-widest mt-3 text-center">
+            Pronto
+          </span>
+        </div>
+
+        <!-- RUOTA VEICOLI -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-3 px-2">
+            <span class="font-arcade text-lg sm:text-xl text-sky-400 tracking-wide flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>
+              VEICOLI
+            </span>
+            <span id="vehCountBadge" class="font-tech text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/40">
+              40 rimasti
+            </span>
+          </div>
+          <div class="relative w-full max-w-[380px] aspect-square flex items-center justify-center">
+            <div class="wheel-pointer absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+              <svg width="42" height="38" viewBox="0 0 42 38">
+                <polygon points="21,36 3,4 39,4" fill="#ffd000" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <canvas id="vehWheelCanvas" class="w-full h-full rounded-full shadow-[0_0_35px_rgba(14,165,233,0.25)] border-4 border-slate-700 bg-slate-950"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: ANTEPRIMA BUILD -->
+    <section id="activeBuildSection" class="max-w-7xl mx-auto bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur-md border-2 border-amber-400/40 rounded-3xl p-5 sm:p-7 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span class="w-3 h-3 rounded-full bg-amber-400 animate-pulse"></span>
+          <h2 class="font-arcade text-xl sm:text-2xl text-white tracking-wide">ANTEPRIMA BUILD</h2>
+        </div>
+        <span id="nextSlotInfo" class="font-tech text-xs sm:text-sm text-slate-400">
+          Prossimo slot libero: Sinistra #1
+        </span>
+      </div>
+
+      <div id="emptyBuildPlaceholder" class="py-10 text-center">
+        <p class="font-tech text-lg text-slate-300">Nessuna build estratta al momento.</p>
+        <p class="text-sm text-slate-500 mt-1">Premi il pulsante <strong class="text-amber-400">PICK</strong> qui sopra per far girare entrambe le ruote!</p>
+      </div>
+
+      <div id="activeBuildContent" class="hidden space-y-6">
+        <div class="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-11 gap-4 items-center">
+          <div class="sm:col-span-5 bg-slate-800/90 border-2 border-rose-500/60 rounded-2xl p-4 flex flex-col items-center text-center shadow-lg">
+            <span class="text-[11px] font-tech font-bold uppercase tracking-widest text-rose-400 mb-2">Personaggio</span>
+            <div id="activeCharImgWrap" class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-slate-900/90 border border-slate-700 flex items-center justify-center overflow-hidden p-2 mb-3 shadow-inner"></div>
+            <h3 id="activeCharName" class="font-arcade text-lg sm:text-xl text-white tracking-wide">-</h3>
+          </div>
+
+          <div class="sm:col-span-1 flex items-center justify-center">
+            <div class="w-11 h-11 rounded-full bg-amber-400 text-slate-950 font-arcade text-2xl flex items-center justify-center shadow-lg border-2 border-white">+</div>
+          </div>
+
+          <div class="sm:col-span-5 bg-slate-800/90 border-2 border-sky-500/60 rounded-2xl p-4 flex flex-col items-center text-center shadow-lg">
+            <span class="text-[11px] font-tech font-bold uppercase tracking-widest text-sky-400 mb-2">Veicolo</span>
+            <div id="activeVehImgWrap" class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-slate-900/90 border border-slate-700 flex items-center justify-center overflow-hidden p-2 mb-3 shadow-inner"></div>
+            <h3 id="activeVehName" class="font-arcade text-lg sm:text-xl text-white tracking-wide">-</h3>
+          </div>
+        </div>
+
+        <!-- Controlli: Remove build + SELEZIONA -->
+        <div class="max-w-3xl mx-auto bg-slate-900 border border-slate-700/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-4">
+          <label class="flex items-center gap-3 cursor-pointer select-none bg-slate-800/90 hover:bg-slate-800 border border-slate-600/80 px-4 py-3 rounded-xl transition">
+            <input id="chkRemoveBuild" type="checkbox" checked class="w-5 h-5 rounded accent-amber-400 cursor-pointer" />
+            <div class="text-left">
+              <span class="block font-tech font-bold text-sm text-white leading-tight">Remove build</span>
+              <span class="block text-[11px] text-slate-400">Rimuovi dalle ruote alla selezione</span>
+            </div>
+          </label>
+
+          <button id="btnSelectBuild" type="button"
+            class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 font-arcade text-lg tracking-wider uppercase shadow-lg shadow-emerald-600/25 border-2 border-emerald-200 transition transform active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            SELEZIONA
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 3: TABELLONE TORNEO (a tutta larghezza) -->
+    <section class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-3xl p-4 sm:p-5 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 px-1">
+        <div>
+          <h2 class="font-arcade text-xl sm:text-2xl text-white tracking-wide">TABELLONE TORNEO</h2>
+          <p class="font-tech text-xs sm:text-sm text-slate-400">Imposta la posizione di ogni build, poi dichiara il vincitore dello scontro. Tutto è salvato nel browser (LocalStorage).</p>
+        </div>
+        <span id="champBadge" class="hidden font-tech text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40"></span>
+      </div>
+
+      <div class="overflow-x-auto pb-2">
+        <div style="min-width: 1640px;">
+          <div class="bhead" id="bracketHead"></div>
+          <div class="bgrid" id="bracketGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modale di Conferma Custom -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop">
+      <h3 id="confirmModalTitle" class="font-arcade text-xl text-white mb-2">Conferma azione</h3>
+      <p id="confirmModalMessage" class="text-slate-300 text-sm mb-6">Sei sicuro di voler procedere?</p>
+      <div class="flex items-center justify-end gap-3">
+        <button id="confirmModalCancel" type="button"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-tech font-bold text-sm uppercase">
+          Annulla
+        </button>
+        <button id="confirmModalOk" type="button"
+          class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-tech font-bold text-sm uppercase shadow-lg">
+          Conferma
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. DATABASE PERSONAGGI E VEICOLI
+     * Usa `characters` e `vehicles` da `database.js` se presente nella stessa
+     * cartella; altrimenti usa questa copia integrata.
+     * =========================================================================
+     */
+    const DEFAULT_CHARACTERS = [
+      {"id": "baby_peach", "name": "Baby Peach", "img": "assets/baby_peach.png"},
+      {"id": "baby_daisy", "name": "Baby Daisy", "img": "assets/baby_daisy.png"},
+      {"id": "swooper", "name": "Swooper", "img": "assets/swooper.png"},
+      {"id": "para_biddybud", "name": "Para-Biddybud", "img": "assets/para_biddybud.png"},
+      {"id": "baby_mario", "name": "Baby Mario", "img": "assets/baby_mario.png"},
+      {"id": "goomba", "name": "Goomba", "img": "assets/goomba.png"},
+      {"id": "spike", "name": "Spike", "img": "assets/spike.png"},
+      {"id": "baby_luigi", "name": "Baby Luigi", "img": "assets/baby_luigi.png"},
+      {"id": "dry_bones", "name": "Dry Bones", "img": "assets/dry_bones.png"},
+      {"id": "peepa", "name": "Peepa", "img": "assets/peepa.png"},
+      {"id": "baby_rosalina", "name": "Baby Rosalina", "img": "assets/baby_rosalina.png"},
+      {"id": "sidestepper", "name": "Sidestepper", "img": "assets/sidestepper.png"},
+      {"id": "fishbone", "name": "Fishbone", "img": "assets/fishbone.png"},
+      {"id": "toadette", "name": "Toadette", "img": "assets/toadette.png"},
+      {"id": "nabbit", "name": "Nabbit", "img": "assets/nabbit.png"},
+      {"id": "toad", "name": "Toad", "img": "assets/toad.png"},
+      {"id": "shy_guy", "name": "Shy Guy", "img": "assets/shy_guy.png"},
+      {"id": "stingby", "name": "Stingby", "img": "assets/stingby.png"},
+      {"id": "koopa_troopa", "name": "Koopa Troopa", "img": "assets/koopa_troopa.png"},
+      {"id": "lakitu", "name": "Lakitu", "img": "assets/lakitu.png"},
+      {"id": "cheep_cheep", "name": "Cheep Cheep", "img": "assets/cheep_cheep.png"},
+      {"id": "peach", "name": "Peach", "img": "assets/peach.png"},
+      {"id": "daisy", "name": "Daisy", "img": "assets/daisy.png"},
+      {"id": "coin_coffer", "name": "Coin Coffer", "img": "assets/coin_coffer.png"},
+      {"id": "yoshi", "name": "Yoshi", "img": "assets/yoshi.png"},
+      {"id": "monty_mole", "name": "Monty Mole", "img": "assets/monty_mole.png"},
+      {"id": "bowser_jr", "name": "Bowser Jr.", "img": "assets/bowser_jr.png"},
+      {"id": "dolphin", "name": "Dolphin", "img": "assets/dolphin.png"},
+      {"id": "mario", "name": "Mario", "img": "assets/mario.png"},
+      {"id": "rocky_wrench", "name": "Rocky Wrench", "img": "assets/rocky_wrench.png"},
+      {"id": "luigi", "name": "Luigi", "img": "assets/luigi.png"},
+      {"id": "hammer_bro", "name": "Hammer Bro", "img": "assets/hammer_bro.png"},
+      {"id": "pokey", "name": "Pokey", "img": "assets/pokey.png"},
+      {"id": "birdo", "name": "Birdo", "img": "assets/birdo.png"},
+      {"id": "penguin", "name": "Penguin", "img": "assets/penguin.png"},
+      {"id": "pauline", "name": "Pauline", "img": "assets/pauline.png"},
+      {"id": "snowman", "name": "Snowman", "img": "assets/snowman.png"},
+      {"id": "piranha_plant", "name": "Piranha Plant", "img": "assets/piranha_plant.png"},
+      {"id": "king_boo", "name": "King Boo", "img": "assets/king_boo.png"},
+      {"id": "conkdor", "name": "Conkdor", "img": "assets/conkdor.png"},
+      {"id": "rosalina", "name": "Rosalina", "img": "assets/rosalina.png"},
+      {"id": "cataquack", "name": "Cataquack", "img": "assets/cataquack.png"},
+      {"id": "wario", "name": "Wario", "img": "assets/wario.png"},
+      {"id": "wiggler", "name": "Wiggler", "img": "assets/wiggler.png"},
+      {"id": "donkey_kong", "name": "Donkey Kong", "img": "assets/donkey_kong.png"},
+      {"id": "chargin_chuck", "name": "Chargin' Chuck", "img": "assets/chargin_chuck.png"},
+      {"id": "cow", "name": "Cow", "img": "assets/cow.png"},
+      {"id": "waluigi", "name": "Waluigi", "img": "assets/waluigi.png"},
+      {"id": "pianta", "name": "Pianta", "img": "assets/pianta.png"},
+      {"id": "bowser", "name": "Bowser", "img": "assets/bowser.png"}
+    ];
+    const DEFAULT_VEHICLES = [
+      {"id": "standard_bike", "name": "Standard Bike", "img": "assets/standard_bike.png"},
+      {"id": "tune_thumper", "name": "Tune Thumper", "img": "assets/tune_thumper.png"},
+      {"id": "cute_scoot", "name": "Cute Scoot", "img": "assets/cute_scoot.png"},
+      {"id": "pipe_frame", "name": "Pipe Frame", "img": "assets/pipe_frame.png"},
+      {"id": "loco_moto", "name": "Loco Moto", "img": "assets/loco_moto.png"},
+      {"id": "standard_kart", "name": "Standard Kart", "img": "assets/standard_kart.png"},
+      {"id": "plushbuggy", "name": "Plushbuggy", "img": "assets/plushbuggy.png"},
+      {"id": "blastronaut_iii", "name": "Blastronaut III", "img": "assets/blastronaut_iii.png"},
+      {"id": "w_twin_chopper", "name": "W-Twin Chopper", "img": "assets/w_twin_chopper.png"},
+      {"id": "reel_racer", "name": "Reel Racer", "img": "assets/reel_racer.png"},
+      {"id": "junkyard_hog", "name": "Junkyard Hog", "img": "assets/junkyard_hog.png"},
+      {"id": "dread_sled", "name": "Dread Sled", "img": "assets/dread_sled.png"},
+      {"id": "stellar_sled", "name": "Stellar Sled", "img": "assets/stellar_sled.png"},
+      {"id": "mach_rocket", "name": "Mach Rocket", "img": "assets/mach_rocket.png"},
+      {"id": "rob_hog", "name": "R.O.B. H.O.G.", "img": "assets/rob_hog.png"},
+      {"id": "baby_blooper", "name": "Baby Blooper", "img": "assets/baby_blooper.png"},
+      {"id": "roadster_royale", "name": "Roadster Royale", "img": "assets/roadster_royale.png"},
+      {"id": "b_dasher", "name": "B-Dasher", "img": "assets/b_dasher.png"},
+      {"id": "hot_rod", "name": "Hot Rod", "img": "assets/hot_rod.png"},
+      {"id": "bumble_v", "name": "Bumble V", "img": "assets/bumble_v.png"},
+      {"id": "billdozer", "name": "Billdozer", "img": "assets/billdozer.png"},
+      {"id": "big_horn", "name": "Big Horn", "img": "assets/big_horn.png"},
+      {"id": "rallygator", "name": "Rallygator", "img": "assets/rallygator.png"},
+      {"id": "rally_bike", "name": "Rally Bike", "img": "assets/rally_bike.png"},
+      {"id": "hyper_pipe", "name": "Hyper Pipe", "img": "assets/hyper_pipe.png"},
+      {"id": "biddybuggy", "name": "Biddybuggy", "img": "assets/biddybuggy.png"},
+      {"id": "rally_kart", "name": "Rally Kart", "img": "assets/rally_kart.png"},
+      {"id": "zoom_buggy", "name": "Zoom Buggy", "img": "assets/zoom_buggy.png"},
+      {"id": "bowser_bruiser", "name": "Bowser Bruiser", "img": "assets/bowser_bruiser.png"},
+      {"id": "lil_dumpy", "name": "Li'l Dumpy", "img": "assets/lil_dumpy.png"},
+      {"id": "chargin_truck", "name": "Chargin' Truck", "img": "assets/chargin_truck.png"},
+      {"id": "tiny_titan", "name": "Tiny Titan", "img": "assets/tiny_titan.png"},
+      {"id": "dolphin_dasher", "name": "Dolphin Dasher", "img": "assets/dolphin_dasher.png"},
+      {"id": "fin_twin", "name": "Fin Twin", "img": "assets/fin_twin.png"},
+      {"id": "cloud_9", "name": "Cloud 9", "img": "assets/cloud_9.png"},
+      {"id": "ribbit_revster", "name": "Ribbit Revster", "img": "assets/ribbit_revster.png"},
+      {"id": "carpet_flyer", "name": "Carpet Flyer", "img": "assets/carpet_flyer.png"},
+      {"id": "funky_dorrie", "name": "Funky Dorrie", "img": "assets/funky_dorrie.png"},
+      {"id": "mecha_trike", "name": "Mecha Trike", "img": "assets/mecha_trike.png"},
+      {"id": "lobster_roller", "name": "Lobster Roller", "img": "assets/lobster_roller.png"}
+    ];
+
+    const BASE_CHARACTERS = (typeof characters !== "undefined" && Array.isArray(characters))
+      ? characters.map(c => ({ id: c.id, name: c.name, img: c.img }))
+      : DEFAULT_CHARACTERS;
+
+    const BASE_VEHICLES = (typeof vehicles !== "undefined" && Array.isArray(vehicles))
+      ? vehicles.map(v => ({ id: v.id, name: v.name, img: v.img }))
+      : DEFAULT_VEHICLES;
+
+    /**
+     * =========================================================================
+     * 2. STATO APPLICAZIONE, TORNEO & PERSISTENZA
+     * Struttura tabellone: tournament[side][round][index] = { build, position, won }
+     *   side  : "L" | "R"
+     *   round : 0 (32 -> 16 per lato) ... 4 (finalista)
+     *   champion: { build }
+     * =========================================================================
+     */
+    const STORAGE_KEY = "mkw_tournament_v1";
+    const ROUND_SIZES = [16, 8, 4, 2, 1];
+    const ROUND_LABELS = ["Sedicesimi", "Ottavi", "Quarti", "Semifinali", "Finale"];
+    const MAX_BUILDS = 32;
+
+    function createEmptySlot() {
+      return { build: null, position: null, won: false };
+    }
+
+    function createEmptyTournament() {
+      const t = { L: [], R: [], champion: { build: null } };
+      ["L", "R"].forEach(side => {
+        ROUND_SIZES.forEach(size => {
+          t[side].push(Array.from({ length: size }, createEmptySlot));
+        });
+      });
+      return t;
+    }
+
+    let state = {
+      availableChars: [...BASE_CHARACTERS],
+      availableVehs: [...BASE_VEHICLES],
+      activeBuild: null,
+      removeBuildChecked: true,
+      audioEnabled: true,
+      charAngle: 0,
+      vehAngle: 0,
+      tournament: createEmptyTournament()
+    };
+
+    let isSpinning = false;
+    const imageCache = new Map();
+
+    function isValidTournament(t) {
+      if (!t || !t.champion) return false;
+      return ["L", "R"].every(side =>
+        Array.isArray(t[side]) &&
+        t[side].length === ROUND_SIZES.length &&
+        t[side].every((round, r) => Array.isArray(round) && round.length === ROUND_SIZES[r])
+      );
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          availableChars: state.availableChars,
+          availableVehs: state.availableVehs,
+          activeBuild: state.activeBuild,
+          removeBuildChecked: state.removeBuildChecked,
+          audioEnabled: state.audioEnabled,
+          tournament: state.tournament
+        }));
+      } catch (err) {
+        console.error("Errore salvataggio localStorage:", err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.availableChars)) state.availableChars = parsed.availableChars;
+        if (Array.isArray(parsed.availableVehs)) state.availableVehs = parsed.availableVehs;
+        if (parsed.activeBuild && parsed.activeBuild.char && parsed.activeBuild.veh) {
+          state.activeBuild = parsed.activeBuild;
+        }
+        if (typeof parsed.removeBuildChecked === "boolean") state.removeBuildChecked = parsed.removeBuildChecked;
+        if (typeof parsed.audioEnabled === "boolean") state.audioEnabled = parsed.audioEnabled;
+        if (isValidTournament(parsed.tournament)) state.tournament = parsed.tournament;
+      } catch (err) {
+        console.error("Errore lettura localStorage:", err);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 2B. MOTORE AUDIO SINTETIZZATO (WEB AUDIO API - ZERO FILE ESTERNI)
+     * =========================================================================
+     */
+    let audioCtx = null;
+
+    function unlockAudioContext() {
+      if (!state.audioEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      } catch (err) {
+        console.warn("Web Audio API non disponibile:", err);
+        return null;
+      }
+    }
+
+    function playSliceTick(wheelType = "char", speedFactor = 1) {
+      if (!state.audioEnabled) return;
+      const ctx = unlockAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const isChar = wheelType === "char";
+      const startFreq = isChar ? 780 : 620;
+      const endFreq = isChar ? 320 : 260;
+      const clampedSpeed = Math.max(0.15, Math.min(1, speedFactor));
+      const peakGain = (isChar ? 0.14 : 0.12) * (0.65 + 0.35 * (1 - clampedSpeed));
+
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.032);
+
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(isChar ? 1250 : 980, now);
+      filter.Q.setValueAtTime(2.2, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
+
+    function playWinFanfare() {
+      if (!state.audioEnabled) return;
+      const ctx = unlockAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const notes = [
+        { freq: 523.25, delay: 0.00, dur: 0.11 },
+        { freq: 659.25, delay: 0.08, dur: 0.11 },
+        { freq: 783.99, delay: 0.16, dur: 0.12 },
+        { freq: 1046.50, delay: 0.25, dur: 0.34 }
+      ];
+
+      notes.forEach(({ freq, delay, dur }) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + delay);
+        gain.gain.setValueAtTime(0.0001, now + delay);
+        gain.gain.linearRampToValueAtTime(0.16, now + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.02);
+      });
+    }
+
+    function updateAudioToggleUI() {
+      const btn = document.getElementById("btnToggleAudio");
+      const label = document.getElementById("audioLabel");
+      const iconOn = document.getElementById("iconAudioOn");
+      const iconOff = document.getElementById("iconAudioOff");
+
+      if (state.audioEnabled) {
+        label.textContent = "Audio ON";
+        btn.classList.remove("text-slate-400", "border-slate-700");
+        btn.classList.add("text-amber-300", "border-amber-400/40");
+        iconOn.classList.remove("hidden");
+        iconOff.classList.add("hidden");
+      } else {
+        label.textContent = "Audio OFF";
+        btn.classList.remove("text-amber-300", "border-amber-400/40");
+        btn.classList.add("text-slate-400", "border-slate-700");
+        iconOn.classList.add("hidden");
+        iconOff.classList.remove("hidden");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. HELPER GRAFICI, COLORI E FALLBACK IMMAGINI
+     * =========================================================================
+     */
+    function getItemColor(id, index = 0) {
+      const palette = ["#e60012", "#0099ff", "#ffb703", "#10b981", "#8b5cf6", "#f97316", "#ec4899", "#06b6d4"];
+      let hash = 0;
+      for (let i = 0; i < id.length; i++) {
+        hash = id.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return palette[Math.abs(hash + index) % palette.length];
+    }
+
+    function getInitials(name) {
+      return name
+        .split(/[\s\-']+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(w => w[0].toUpperCase())
+        .join("");
+    }
+
+    function preloadImages(items, onComplete) {
+      let pending = items.length;
+      if (pending === 0) { onComplete(); return; }
+      items.forEach(item => {
+        if (imageCache.has(item.img)) {
+          pending--;
+          if (pending === 0) onComplete();
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          imageCache.set(item.img, { status: "loaded", img });
+          pending--;
+          if (pending === 0) onComplete();
+        };
+        img.onerror = () => {
+          imageCache.set(item.img, { status: "error", img: null });
+          pending--;
+          if (pending === 0) onComplete();
+        };
+        img.src = item.img;
+      });
+    }
+
+    // Immagine con fallback a iniziali colorate se assets/*.png manca
+    function createItemImageHTML(item, sizeClasses = "w-full h-full", textClasses = "text-xl sm:text-2xl") {
+      const bg = getItemColor(item.id);
+      const initials = getInitials(item.name);
+      return `
+        <img src="${item.img}" alt="${item.name}"
+          class="${sizeClasses} object-contain drop-shadow-md"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div style="display:none; background:${bg};"
+             class="${sizeClasses} rounded-xl items-center justify-center font-arcade text-white ${textClasses} shadow-inner border-2 border-white/30 select-none">
+          ${initials}
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 4. RENDERING RUOTE SU CANVAS
+     * =========================================================================
+     */
+    const charCanvas = document.getElementById("charWheelCanvas");
+    const vehCanvas = document.getElementById("vehWheelCanvas");
+
+    const WHEEL_SLICE_COLORS = [
+      "#e11d48", "#0284c7", "#f59e0b", "#16a34a",
+      "#7c3aed", "#ea580c", "#0891b2", "#db2777"
+    ];
+
+    function setupCanvasResolution(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = Math.max(280, Math.floor(rect.width));
+      if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, size };
+    }
+
+    function drawWheel(canvas, items, rotationAngle, emptyLabel) {
+      const { ctx, size } = setupCanvasResolution(canvas);
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 6;
+
+      ctx.clearRect(0, 0, size, size);
+
+      if (!items || items.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#1e293b";
+        ctx.fill();
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 16px 'Chakra Petch', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(emptyLabel, cx, cy);
+        return;
+      }
+
+      const count = items.length;
+      const sliceArc = (Math.PI * 2) / count;
+      const baseOffset = -Math.PI / 2 + rotationAngle;
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = baseOffset + i * sliceArc;
+        const endAngle = startAngle + sliceArc;
+        const midAngle = startAngle + sliceArc / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = WHEEL_SLICE_COLORS[i % WHEEL_SLICE_COLORS.length];
+        ctx.fill();
+
+        ctx.lineWidth = count > 30 ? 1 : 1.5;
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.65)";
+        ctx.stroke();
+
+        const iconDist = radius * 0.76;
+        const ix = cx + Math.cos(midAngle) * iconDist;
+        const iy = cy + Math.sin(midAngle) * iconDist;
+        const chord = 2 * iconDist * Math.sin(sliceArc / 2);
+        const iconSize = Math.max(15, Math.min(36, chord * 0.85));
+
+        ctx.save();
+        ctx.translate(ix, iy);
+        ctx.rotate(midAngle + Math.PI / 2);
+
+        const cached = imageCache.get(items[i].img);
+        if (cached && cached.status === "loaded" && cached.img) {
+          ctx.drawImage(cached.img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, iconSize * 0.48, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `bold ${Math.max(8, Math.floor(iconSize * 0.42))}px 'Inter', sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(getInitials(items[i].name), 0, 0.5);
+        }
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.stroke();
+
+      const hubRadius = Math.max(22, radius * 0.16);
+      ctx.beginPath();
+      ctx.arc(cx, cy, hubRadius, 0, Math.PI * 2);
+      ctx.fillStyle = "#0f172a";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffd000";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, hubRadius * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffd000";
+      ctx.fill();
+    }
+
+    function renderAllWheels() {
+      drawWheel(charCanvas, state.availableChars, state.charAngle, "Nessun personaggio");
+      drawWheel(vehCanvas, state.availableVehs, state.vehAngle, "Nessun veicolo");
+      document.getElementById("charCountBadge").textContent = `${state.availableChars.length} rimasti`;
+      document.getElementById("vehCountBadge").textContent = `${state.availableVehs.length} rimasti`;
+    }
+
+    /**
+     * =========================================================================
+     * 5. LOGICA DI ROTAZIONE SIMULTANEA (PICK)
+     * =========================================================================
+     */
+    function getSliceIndexAtPointer(angle, count) {
+      if (count <= 0) return -1;
+      const sliceArc = (Math.PI * 2) / count;
+      const normalized = (((-angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      return Math.floor(normalized / sliceArc) % count;
+    }
+
+    function spinWheels() {
+      if (isSpinning) return;
+
+      if (countFilledSlots() >= MAX_BUILDS) {
+        showToast("Il tabellone è già completo (32/32).", "info");
+        return;
+      }
+
+      if (state.availableChars.length === 0 || state.availableVehs.length === 0) {
+        showToast("Una delle due ruote è vuota! Premi 'Avvia torneo' per ripopolarle.", "error");
+        return;
+      }
+
+      unlockAudioContext();
+
+      isSpinning = true;
+      const btnPick = document.getElementById("btnPick");
+      const statusText = document.getElementById("spinStatusText");
+      btnPick.disabled = true;
+      statusText.textContent = "Estrazione...";
+      statusText.classList.add("text-amber-400");
+
+      const charCount = state.availableChars.length;
+      const vehCount = state.availableVehs.length;
+      const targetCharIdx = Math.floor(Math.random() * charCount);
+      const targetVehIdx = Math.floor(Math.random() * vehCount);
+
+      const charSliceArc = (Math.PI * 2) / charCount;
+      const vehSliceArc = (Math.PI * 2) / vehCount;
+
+      const charJitter = (Math.random() - 0.5) * charSliceArc * 0.45;
+      const vehJitter = (Math.random() - 0.5) * vehSliceArc * 0.45;
+
+      const desiredCharMod = (Math.PI * 2 - ((targetCharIdx + 0.5) * charSliceArc + charJitter)) % (Math.PI * 2);
+      const desiredVehMod = (Math.PI * 2 - ((targetVehIdx + 0.5) * vehSliceArc + vehJitter)) % (Math.PI * 2);
+
+      const currentCharMod = ((state.charAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const currentVehMod = ((state.vehAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+
+      const charDelta = ((desiredCharMod - currentCharMod + Math.PI * 2) % (Math.PI * 2)) + (Math.PI * 2 * 6);
+      const vehDelta = ((desiredVehMod - currentVehMod + Math.PI * 2) % (Math.PI * 2)) + (Math.PI * 2 * 7);
+
+      const startCharAngle = state.charAngle;
+      const startVehAngle = state.vehAngle;
+
+      let lastCharSliceIdx = getSliceIndexAtPointer(startCharAngle, charCount);
+      let lastVehSliceIdx = getSliceIndexAtPointer(startVehAngle, vehCount);
+      let lastCharTickTime = 0;
+      let lastVehTickTime = 0;
+
+      const duration = 3400;
+      const startTime = performance.now();
+
+      function easeOutQuint(t) { return 1 - Math.pow(1 - t, 5); }
+
+      function animateSpin(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutQuint(progress);
+        const speedFactor = Math.pow(1 - progress, 4);
+
+        state.charAngle = startCharAngle + charDelta * eased;
+        state.vehAngle = startVehAngle + vehDelta * eased;
+
+        const currentCharSliceIdx = getSliceIndexAtPointer(state.charAngle, charCount);
+        if (currentCharSliceIdx !== lastCharSliceIdx) {
+          lastCharSliceIdx = currentCharSliceIdx;
+          if (now - lastCharTickTime >= 22) {
+            playSliceTick("char", speedFactor);
+            lastCharTickTime = now;
+          }
+        }
+
+        const currentVehSliceIdx = getSliceIndexAtPointer(state.vehAngle, vehCount);
+        if (currentVehSliceIdx !== lastVehSliceIdx) {
+          lastVehSliceIdx = currentVehSliceIdx;
+          if (now - lastVehTickTime >= 22) {
+            playSliceTick("veh", speedFactor);
+            lastVehTickTime = now;
+          }
+        }
+
+        renderAllWheels();
+
+        if (progress < 1) {
+          requestAnimationFrame(animateSpin);
+        } else {
+          isSpinning = false;
+          btnPick.disabled = false;
+          statusText.textContent = "Estratta!";
+          statusText.classList.remove("text-amber-400");
+
+          state.activeBuild = {
+            char: state.availableChars[targetCharIdx],
+            veh: state.availableVehs[targetVehIdx]
+          };
+
+          playWinFanfare();
+          saveState();
+          renderActiveBuild(true);
+        }
+      }
+
+      requestAnimationFrame(animateSpin);
+    }
+
+    /**
+     * =========================================================================
+     * 6. ANTEPRIMA BUILD & SELEZIONE (-> primo slot libero del tabellone)
+     * =========================================================================
+     */
+    function renderActiveBuild(animate = false) {
+      const placeholder = document.getElementById("emptyBuildPlaceholder");
+      const content = document.getElementById("activeBuildContent");
+
+      updateSlotInfo();
+
+      if (!state.activeBuild) {
+        placeholder.classList.remove("hidden");
+        content.classList.add("hidden");
+        return;
+      }
+
+      placeholder.classList.add("hidden");
+      content.classList.remove("hidden");
+
+      if (animate) {
+        content.classList.remove("animate-pop");
+        void content.offsetWidth;
+        content.classList.add("animate-pop");
+      }
+
+      const { char, veh } = state.activeBuild;
+      document.getElementById("activeCharName").textContent = char.name;
+      document.getElementById("activeCharImgWrap").innerHTML = createItemImageHTML(char);
+      document.getElementById("activeVehName").textContent = veh.name;
+      document.getElementById("activeVehImgWrap").innerHTML = createItemImageHTML(veh);
+      document.getElementById("chkRemoveBuild").checked = state.removeBuildChecked;
+    }
+
+    function handleSelectBuild() {
+      if (isSpinning) return;
+      if (!state.activeBuild) {
+        showToast("Estrai prima una build con il tasto PICK!", "error");
+        return;
+      }
+
+      const ref = findFirstFreeSlot();
+      if (!ref) {
+        showToast("Il tabellone è completo: tutti i 32 slot sono occupati.", "error");
+        return;
+      }
+
+      const shouldRemove = document.getElementById("chkRemoveBuild").checked;
+      state.removeBuildChecked = shouldRemove;
+
+      const { char, veh } = state.activeBuild;
+      const slot = slotAt(ref);
+      slot.build = { char, veh };
+      slot.position = null;
+      slot.won = false;
+
+      if (shouldRemove) {
+        state.availableChars = state.availableChars.filter(c => c.id !== char.id);
+        state.availableVehs = state.availableVehs.filter(v => v.id !== veh.id);
+      }
+
+      state.activeBuild = null;
+      document.getElementById("spinStatusText").textContent = "Pronto";
+
+      saveState();
+      renderAllWheels();
+      renderActiveBuild(false);
+      renderBracket();
+
+      showToast(
+        shouldRemove
+          ? `${char.name} + ${veh.name} → ${slotLabel(ref)} (rimossa dalle ruote)`
+          : `${char.name} + ${veh.name} → ${slotLabel(ref)}`,
+        "success"
+      );
+    }
+
+    /**
+     * =========================================================================
+     * 7. LOGICA TABELLONE
+     * =========================================================================
+     */
+    function refKey(ref) {
+      return ref.s === "C" ? "C" : `${ref.s}-${ref.r}-${ref.i}`;
+    }
+
+    function parseRef(key) {
+      if (key === "C") return { s: "C" };
+      const [s, r, i] = key.split("-");
+      return { s, r: Number(r), i: Number(i) };
+    }
+
+    function slotAt(ref) {
+      const t = state.tournament;
+      return ref.s === "C" ? t.champion : t[ref.s][ref.r][ref.i];
+    }
+
+    function partnerOf(ref) {
+      if (ref.r < 4) return { s: ref.s, r: ref.r, i: ref.i ^ 1 };
+      return { s: ref.s === "L" ? "R" : "L", r: 4, i: 0 }; // finale: lato opposto
+    }
+
+    function nextOf(ref) {
+      if (ref.r < 4) return { s: ref.s, r: ref.r + 1, i: ref.i >> 1 };
+      return { s: "C" };
+    }
+
+    function slotLabel(ref) {
+      return `${ref.s === "L" ? "Sinistra" : "Destra"} #${ref.i + 1}`;
+    }
+
+    function countFilledSlots() {
+      const t = state.tournament;
+      return ["L", "R"].reduce((n, s) => n + t[s][0].filter(sl => sl.build).length, 0);
+    }
+
+    // Ordine di riempimento: 16 a sinistra dall'alto in basso, poi 16 a destra
+    function findFirstFreeSlot() {
+      const t = state.tournament;
+      for (const s of ["L", "R"]) {
+        for (let i = 0; i < 16; i++) {
+          if (!t[s][0][i].build) return { s, r: 0, i };
+        }
+      }
+      return null;
+    }
+
+    function updateSlotInfo() {
+      const filled = countFilledSlots();
+      const next = findFirstFreeSlot();
+      document.getElementById("slotsBadge").textContent = `${filled} / ${MAX_BUILDS} build`;
+      document.getElementById("nextSlotInfo").textContent = next
+        ? `Prossimo slot libero: ${slotLabel(next)}`
+        : "Tabellone completo (32/32)";
+      document.getElementById("btnSelectBuild").disabled = !next;
+    }
+
+    function canDeclare(ref) {
+      const slot = slotAt(ref);
+      const partner = slotAt(partnerOf(ref));
+      return !!(slot.build && partner.build &&
+        slot.position != null && partner.position != null &&
+        !slot.won && !partner.won);
+    }
+
+    // Svuota uno slot e, a cascata, tutto ciò che ne dipendeva nei turni successivi
+    function clearSlot(ref) {
+      const slot = slotAt(ref);
+      if (ref.s !== "C" && slot.won) clearSlot(nextOf(ref));
+      if (ref.s === "C") {
+        slot.build = null;
+      } else {
+        slot.build = null;
+        slot.position = null;
+        slot.won = false;
+      }
+    }
+
+    function setPosition(key, value) {
+      const slot = slotAt(parseRef(key));
+      slot.position = value === "" ? null : Number(value);
+      saveState();
+      renderBracket();
+    }
+
+    function declareWinner(key) {
+      const ref = parseRef(key);
+      if (!canDeclare(ref)) return;
+
+      const slot = slotAt(ref);
+      const next = slotAt(nextOf(ref));
+
+      slot.won = true;
+      next.build = { char: slot.build.char, veh: slot.build.veh };
+      if (ref.r < 4) {
+        next.position = null;
+        next.won = false;
+      }
+
+      playWinFanfare();
+      saveState();
+      renderBracket();
+
+      if (ref.r === 4) {
+        showToast(`🏆 Campione: ${slot.build.char.name} + ${slot.build.veh.name}!`, "success");
+      } else {
+        showToast(`${slot.build.char.name} + ${slot.build.veh.name} avanza ai ${ROUND_LABELS[ref.r + 1].toLowerCase()}.`, "success");
+      }
+    }
+
+    function undoWinner(key) {
+      const ref = parseRef(key);
+      const slot = slotAt(ref);
+      if (!slot.won) return;
+      slot.won = false;
+      clearSlot(nextOf(ref));
+      saveState();
+      renderBracket();
+      showToast("Vincitore annullato.", "info");
+    }
+
+    function undoChampion() {
+      const t = state.tournament;
+      const finalist = [t.L[4][0], t.R[4][0]].findIndex(sl => sl.won);
+      if (finalist === -1) return;
+      undoWinner(refKey({ s: finalist === 0 ? "L" : "R", r: 4, i: 0 }));
+    }
+
+    function removeSlot(key) {
+      const ref = parseRef(key);
+      const slot = slotAt(ref);
+      const partner = slotAt(partnerOf(ref));
+      if (!slot.build || slot.won || partner.won) return;
+      const name = `${slot.build.char.name} + ${slot.build.veh.name}`;
+      slot.build = null;
+      slot.position = null;
+      saveState();
+      renderBracket();
+      renderActiveBuild(false);
+      showToast(`${name} tolto dal tabellone.`, "info");
+    }
+
+    /**
+     * =========================================================================
+     * 7B. RENDERING TABELLONE
+     * =========================================================================
+     */
+    function positionSelectHTML(key, position) {
+      const has = position != null;
+      const tier = has ? getPositionTierClass(position) : "pos-none";
+      let opts = `<option value=""${has ? "" : " selected"}>—</option>`;
+      for (let p = 1; p <= 24; p++) {
+        opts += `<option value="${p}"${position === p ? " selected" : ""}>${p}°</option>`;
+      }
+      return `<span class="pos-wrap ${tier}" title="Posizione fatta">
+        <select class="pos-sel" onchange="setPosition('${key}', this.value)">${opts}</select>
+      </span>`;
+    }
+
+    function getPositionTierClass(pos) {
+      const p = Number(pos);
+      if (p === 1) return "pos-gold";
+      if (p === 2) return "pos-silver";
+      if (p === 3) return "pos-bronze";
+      if (p <= 12) return "pos-blue";
+      return "pos-red";
+    }
+
+    function renderBox(ref, slot, partnerSlot, isNextFree) {
+      const key = refKey(ref);
+
+      if (!slot.build) {
+        const label = ref.r === 0
+          ? `Slot ${ref.s === "L" ? ref.i + 1 : 16 + ref.i + 1}`
+          : "In attesa";
+        return `<div class="bbox bbox-empty ${isNextFree ? "bbox-next" : ""}">${label}</div>`;
+      }
+
+      const { char, veh } = slot.build;
+      const lost = partnerSlot.won && !slot.won;
+      const classes = ["bbox", slot.won ? "bbox-won" : "", lost ? "bbox-lost" : ""].join(" ");
+
+      let rowB;
+      if (slot.won) {
+        rowB = `<span class="blabel won">★ Vincitore</span>
+                <button type="button" class="bundo" title="Annulla vincitore" onclick="undoWinner('${key}')">↩</button>`;
+      } else if (lost) {
+        rowB = `<span class="blabel lost">Eliminato</span>`;
+      } else if (canDeclare(ref)) {
+        rowB = `<button type="button" class="btn-win" onclick="declareWinner('${key}')">Dichiara<br>vincitore</button>`;
+      } else if (!partnerSlot.build) {
+        rowB = `<span class="blabel wait">Attende rivale</span>`;
+      } else {
+        rowB = `<span class="blabel wait">Manca posizione</span>`;
+      }
+
+      const canRemove = ref.r === 0 && !slot.won && !partnerSlot.won;
+      const removeBtn = canRemove
+        ? `<button type="button" class="bx" title="Togli dal tabellone" onclick="removeSlot('${key}')">×</button>`
+        : "";
+
+      return `
+        <div class="${classes}">
+          ${removeBtn}
+          <div class="brow-a">
+            <div class="bthumb ch">${createItemImageHTML(char, "w-full h-full", "text-[9px]")}</div>
+            <div class="bthumb vh">${createItemImageHTML(veh, "w-full h-full", "text-[9px]")}</div>
+            <div class="bnames" title="${char.name} + ${veh.name}">
+              <b>${char.name}</b>
+              <b>${veh.name}</b>
+            </div>
+          </div>
+          <div class="brow-b">
+            ${positionSelectHTML(key, slot.position)}
+            ${rowB}
+          </div>
+        </div>`;
+    }
+
+    function renderCell(ref, nextFreeKey) {
+      const slot = slotAt(ref);
+      const partnerSlot = slotAt(partnerOf(ref));
+      let lines = "";
+      if (ref.r > 0) lines += `<i class="ln ln-in ${slot.build ? "on" : ""}"></i>`;
+      lines += `<i class="ln ln-out ${slot.won ? "on" : ""}"></i>`;
+      if (ref.r < 4) lines += `<i class="ln ln-v ${ref.i % 2 === 0 ? "top" : "bot"} ${slot.won ? "on" : ""}"></i>`;
+
+      const isNextFree = ref.r === 0 && refKey(ref) === nextFreeKey;
+      return `<div class="bcell side-${ref.s}">${lines}${renderBox(ref, slot, partnerSlot, isNextFree)}</div>`;
+    }
+
+    function renderColumn(side, r, nextFreeKey) {
+      let html = `<div class="bcol">`;
+      for (let i = 0; i < ROUND_SIZES[r]; i++) {
+        html += renderCell({ s: side, r, i }, nextFreeKey);
+      }
+      return html + `</div>`;
+    }
+
+    function renderChampion() {
+      const champ = state.tournament.champion;
+      const has = !!champ.build;
+      const inner = has
+        ? `
+          <div class="champ-imgs">
+            <div class="champ-thumb" style="border-color: rgba(244,63,94,.6)">${createItemImageHTML(champ.build.char, "w-full h-full", "text-lg")}</div>
+            <div class="champ-thumb" style="border-color: rgba(14,165,233,.6)">${createItemImageHTML(champ.build.veh, "w-full h-full", "text-lg")}</div>
+          </div>
+          <div class="font-arcade text-white text-[13px] leading-tight">${champ.build.char.name}</div>
+          <div class="font-tech text-slate-300 text-[11px] font-bold leading-tight mb-2">${champ.build.veh.name}</div>
+          <button type="button" class="bundo mx-auto" style="width:auto;padding:0 10px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:10px;letter-spacing:.05em;text-transform:uppercase" onclick="undoChampion()">↩ Annulla</button>`
+        : `<div class="font-tech text-slate-500 text-[11px] font-bold uppercase tracking-wider mt-2">In attesa<br>dei finalisti</div>`;
+
+      return `
+        <div class="bcenter">
+          <i class="cline ${has ? "on" : ""}"></i>
+          <div class="champ-card ${has ? "has-champ" : ""}">
+            <svg class="mx-auto w-11 h-11 ${has ? "text-amber-400" : "text-slate-600"}" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M7 3h10v2h3a1 1 0 0 1 1 1v1a5 5 0 0 1-4.1 4.92A5.01 5.01 0 0 1 13 14.9V17h3v2h1v2H7v-2h1v-2h3v-2.1a5.01 5.01 0 0 1-3.9-2.98A5 5 0 0 1 3 7V6a1 1 0 0 1 1-1h3V3Zm0 4H5v0a3 3 0 0 0 2.2 2.89A8 8 0 0 1 7 7Zm10 0a8 8 0 0 1-.2 2.89A3 3 0 0 0 19 7h-2Z"/>
+            </svg>
+            <div class="font-arcade text-amber-400 text-sm tracking-widest mt-1">CAMPIONE</div>
+            ${inner}
+          </div>
+        </div>`;
+    }
+
+    function renderBracketHead() {
+      const left = ROUND_LABELS.map((l, r) => `<span class="${r === 4 ? "fin" : ""}">${l}</span>`).join("");
+      const right = [...ROUND_LABELS].reverse().map((l, idx) => `<span class="${idx === 0 ? "fin" : ""}">${l}</span>`).join("");
+      document.getElementById("bracketHead").innerHTML = left + `<span class="fin">★ Campione ★</span>` + right;
+    }
+
+    function renderBracket() {
+      const next = findFirstFreeSlot();
+      const nextKey = next ? refKey(next) : null;
+
+      let html = "";
+      for (let r = 0; r <= 4; r++) html += renderColumn("L", r, nextKey);
+      html += renderChampion();
+      for (let r = 4; r >= 0; r--) html += renderColumn("R", r, nextKey);
+
+      document.getElementById("bracketGrid").innerHTML = html;
+
+      const champ = state.tournament.champion.build;
+      const badge = document.getElementById("champBadge");
+      if (champ) {
+        badge.textContent = `🏆 ${champ.char.name} + ${champ.veh.name}`;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      updateSlotInfo();
+    }
+
+    /**
+     * =========================================================================
+     * 8. AVVIO TORNEO, MODALE CONFERMA & TOAST
+     * =========================================================================
+     */
+    function startTournament() {
+      if (isSpinning) return;
+
+      const doReset = () => {
+        state.availableChars = [...BASE_CHARACTERS];
+        state.availableVehs = [...BASE_VEHICLES];
+        state.activeBuild = null;
+        state.tournament = createEmptyTournament();
+        document.getElementById("spinStatusText").textContent = "Pronto";
+        saveState();
+        renderAllWheels();
+        renderActiveBuild(false);
+        renderBracket();
+        showToast("Nuovo torneo avviato: ruote ripristinate e tabellone vuoto.", "success");
+      };
+
+      const hasData = countFilledSlots() > 0 || state.activeBuild ||
+        state.availableChars.length !== BASE_CHARACTERS.length ||
+        state.availableVehs.length !== BASE_VEHICLES.length;
+
+      if (!hasData) { doReset(); return; }
+
+      openConfirmModal(
+        "Avvia nuovo torneo",
+        "Le ruote verranno ripristinate e tutte le build del tabellone (con posizioni e vincitori) verranno cancellate. Vuoi procedere?",
+        doReset
+      );
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById("confirmModal");
+      document.getElementById("confirmModalTitle").textContent = title;
+      document.getElementById("confirmModalMessage").textContent = message;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      const btnOk = document.getElementById("confirmModalOk");
+      const btnCancel = document.getElementById("confirmModalCancel");
+
+      const cleanup = () => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        btnOk.onclick = null;
+        btnCancel.onclick = null;
+      };
+
+      btnCancel.onclick = cleanup;
+      btnOk.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-emerald-950/95 border-emerald-500 text-emerald-200",
+        error: "bg-rose-950/95 border-rose-500 text-rose-200",
+        info: "bg-slate-900/95 border-sky-500 text-sky-200"
+      };
+
+      toast.className = `pointer-events-auto border-l-4 px-4 py-3 rounded-xl shadow-2xl font-tech text-sm font-semibold animate-pop ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    /**
+     * =========================================================================
+     * 9. INIZIALIZZAZIONE & EVENT LISTENERS
+     * =========================================================================
+     */
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      updateAudioToggleUI();
+      renderBracketHead();
+
+      document.getElementById("btnToggleAudio").addEventListener("click", () => {
+        state.audioEnabled = !state.audioEnabled;
+        saveState();
+        updateAudioToggleUI();
+        if (state.audioEnabled) {
+          unlockAudioContext();
+          playSliceTick("char", 0.3);
+        }
+      });
+
+      document.getElementById("btnPick").addEventListener("click", spinWheels);
+      document.getElementById("btnSelectBuild").addEventListener("click", handleSelectBuild);
+      document.getElementById("btnStartTournament").addEventListener("click", startTournament);
+      document.getElementById("btnExport").addEventListener("click", exportTournament);
+      document.getElementById("btnImport").addEventListener("click", () => document.getElementById("importFile").click());
+      document.getElementById("importFile").addEventListener("change", (e) => {
+        importTournamentFromFile(e.target.files[0]);
+        e.target.value = "";
+      });
+
+      document.getElementById("chkRemoveBuild").addEventListener("change", (e) => {
+        state.removeBuildChecked = e.target.checked;
+        saveState();
+      });
+
+      window.addEventListener("resize", () => renderAllWheels());
+
+      renderAllWheels();
+      renderActiveBuild(false);
+      renderBracket();
+
+      preloadImages([...BASE_CHARACTERS, ...BASE_VEHICLES], () => {
+        renderAllWheels();
+      });
+    });
+    /**
+     * =========================================================================
+     * 10. ESPORTA / IMPORTA TORNEO (backup su file JSON)
+     * =========================================================================
+     */
+    async function exportTournament() {
+      const payload = {
+        app: "mkw_tournament",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+          availableChars: state.availableChars,
+          availableVehs: state.availableVehs,
+          activeBuild: state.activeBuild,
+          removeBuildChecked: state.removeBuildChecked,
+          tournament: state.tournament
+        }
+      };
+      const json = JSON.stringify(payload, null, 2);
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      const fileName = `mkw-torneo-${stamp}.json`;
+
+      try {
+        const file = new File([json], fileName, { type: "application/json" });
+        // Su iPhone apre il foglio di condivisione (es. "Salva su File")
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Torneo Mario Kart World" });
+          showToast("Torneo esportato.", "success");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return; // l'utente ha annullato
+        console.warn("Condivisione non riuscita, passo al download:", err);
+      }
+
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast("Torneo esportato.", "success");
+    }
+
+    function importTournamentFromFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onerror = () => showToast("Impossibile leggere il file.", "error");
+      reader.onload = () => {
+        let data;
+        try {
+          const parsed = JSON.parse(reader.result);
+          data = parsed && parsed.app === "mkw_tournament" ? parsed.data : null;
+        } catch (err) {
+          data = null;
+        }
+        if (!data || !isValidTournament(data.tournament) ||
+            !Array.isArray(data.availableChars) || !Array.isArray(data.availableVehs)) {
+          showToast("File non valido: non è un backup del torneo.", "error");
+          return;
+        }
+        openConfirmModal(
+          "Importa torneo",
+          "Il torneo attuale (ruote, tabellone, posizioni e vincitori) verrà sostituito con quello del file. Vuoi procedere?",
+          () => {
+            state.availableChars = data.availableChars;
+            state.availableVehs = data.availableVehs;
+            state.activeBuild = data.activeBuild && data.activeBuild.char && data.activeBuild.veh ? data.activeBuild : null;
+            if (typeof data.removeBuildChecked === "boolean") state.removeBuildChecked = data.removeBuildChecked;
+            state.tournament = data.tournament;
+            document.getElementById("spinStatusText").textContent = "Pronto";
+            saveState();
+            renderAllWheels();
+            renderActiveBuild(false);
+            renderBracket();
+            showToast("Torneo importato.", "success");
+          }
+        );
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * =========================================================================
+     * 11. PWA: SERVICE WORKER & STORAGE PERSISTENTE
+     * =========================================================================
+     */
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+          .catch(err => console.warn("Service worker non registrato:", err));
+      });
+    }
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+  </script>
+</body>
+</html>
